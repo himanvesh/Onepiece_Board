@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Piece card board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#0d2137;--card:#14304d;--line:#2a4a6b;--tx:#f3ead7;--mut:#a9bdd0;--ac:#f2c14e;--on:#1b1405;--bad:#ff8a78}
+@media(prefers-color-scheme:light){:root{--bg:#eef3f8;--card:#fff;--line:#c9d6e3;--tx:#0d2137;--mut:#4b6279;--ac:#e0a526;--on:#1b1405;--bad:#b3261e}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 "Bricolage Grotesque",system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn{background:var(--ac);color:var(--on);border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}
+.ghost{background:none;color:var(--tx);border:1px solid var(--line)}
+nav{display:flex;gap:20px;padding:0 20px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:12px 0;color:var(--mut);font-weight:600;cursor:pointer}
+.tab.on{color:var(--tx);border-color:var(--ac)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;padding:16px 20px}
+.tools input,.tools select,dialog input,dialog select,dialog textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:0}
+.tools input{flex:1 1 220px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:16px;padding:0 20px 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;aspect-ratio:5/7;object-fit:cover;background:var(--line)}
+.b{padding:10px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+small,.mut{color:var(--mut);font-size:13px}
+.p{font-size:20px;font-weight:800}
+.row{display:flex;gap:8px;margin-top:auto;padding-top:6px}.row .btn{flex:1;padding:7px}
+a{color:var(--ac);font-size:13px}
+.item{display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 20px 12px}
+.item img{width:72px;height:100px;object-fit:cover;border-radius:6px;background:var(--line)}
+.item .col{display:flex;flex-direction:column;gap:6px}
+#board{max-width:760px}
+.empty,.banner{padding:20px;color:var(--mut)}
+.banner{margin:16px 20px;border:1px dashed var(--ac);border-radius:8px;color:var(--tx)}
+dialog{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:12px;width:min(92vw,380px)}
+dialog::backdrop{background:#000a}
+dialog form,#authBox{display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+h2{margin:0;font-size:19px}
+#more{margin:0 20px 24px}
+@media(prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
+</style>
+</head>
+<body>
+<header><h1>One Piece card board</h1><div><span class="mut" id="who"></span> <button class="btn ghost" id="auth">Sign in</button></div></header>
+<div class="banner" id="note" hidden>Browsing only. Add your Supabase keys in <code>index.html</code> (see README) to turn on selling and requests.</div>
+<nav>
+  <button class="tab on" data-t="cards">Cards</button>
+  <button class="tab" data-t="sale">For sale</button>
+  <button class="tab" data-t="want">Wanted</button>
+</nav>
+
+<section id="cardsView">
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search by name or card number" aria-label="Search cards">
+    <select id="set" aria-label="Filter by set"></select>
+    <span class="mut" id="count" style="align-self:center"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <button class="btn ghost" id="more" hidden>Show more cards</button>
+</section>
+<section id="boardView" hidden><div id="board" style="padding-top:16px"></div></section>
+
+<dialog id="formDlg"><form id="form">
+  <h2 id="ft"></h2>
+  <label><span id="pl">Asking price ($)</span><input id="price" name="price" type="number" step="0.01" min="0" required></label>
+  <label id="condL">Condition<select name="condition"><option>Near Mint</option><option>Lightly Played</option><option>Moderately Played</option><option>Heavily Played</option></select></label>
+  <label id="qtyL">Quantity<input name="qty" type="number" min="1" value="1"></label>
+  <label>How buyers can reach you<input name="contact" required maxlength="80" placeholder="Text number, Instagram or Discord"></label>
+  <label>Note (optional)<textarea name="note" maxlength="200" rows="2"></textarea></label>
+  <div class="row"><button type="button" class="btn ghost" id="cancel">Cancel</button><button class="btn">Post</button></div>
+</form></dialog>
+
+<dialog id="authDlg"><div id="authBox">
+  <h2>Sign in to trade</h2>
+  <label>Email<input id="em" type="email" autocomplete="email"></label>
+  <label>Password (8+ characters)<input id="pw" type="password" autocomplete="current-password"></label>
+  <small id="aerr" role="alert" style="color:var(--bad)"></small>
+  <div class="row"><button class="btn" id="signin">Sign in</button><button class="btn ghost" id="signup">Create account</button></div>
+</div></dialog>
+
+<script>
+const CONFIG = { SUPABASE_URL: "", SUPABASE_ANON_KEY: "" };   // paste your Supabase values here
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => n == null ? "–" : "$" + Number(n).toFixed(2);
+let cards = [], byId = new Map(), sb = null, user = null, listings = [], wants = [], shown = 48, tab = "cards", form = null;
+
+async function init() {
+  try { cards = await (await fetch("data/cards.json")).json(); } catch (e) { cards = []; }
+  byId = new Map(cards.map(c => [c.id, c]));
+  const sets = [...new Set(cards.map(c => c.set))].sort();
+  $("#set").innerHTML = '<option value="">All sets</option>' + sets.map(s => `<option>${esc(s)}</option>`).join("");
+  if (CONFIG.SUPABASE_URL && window.supabase) {
+    sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+    user = (await sb.auth.getSession()).data.session?.user || null;
+    sb.auth.onAuthStateChange((_e, s) => { user = s?.user || null; refreshAuth(); loadBoard(); });
+  } else $("#note").hidden = false;
+  refreshAuth(); await loadBoard();
+}
+function refreshAuth() { $("#auth").textContent = user ? "Sign out" : "Sign in"; $("#who").textContent = user ? user.email : ""; }
+
+async function loadBoard() {
+  listings = []; wants = [];
+  if (sb && user) {
+    const q = t => sb.from(t).select("*").eq("status", "active").order("created_at", { ascending: false });
+    const [l, w] = await Promise.all([q("listings"), q("wants")]);
+    listings = l.data || []; wants = w.data || [];
+  }
+  render();
+}
+function show(t) {
+  tab = t;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  $("#cardsView").hidden = t !== "cards"; $("#boardView").hidden = t === "cards"; render();
+}
+const render = () => tab === "cards" ? renderCards() : renderBoard();
+
+function renderCards() {
+  const q = $("#q").value.trim().toLowerCase(), s = $("#set").value;
+  const list = cards.filter(c => (!s || c.set === s) && (!q || (c.name + " " + c.number).toLowerCase().includes(q)));
+  $("#grid").innerHTML = list.slice(0, shown).map(c => {
+    const ls = listings.filter(l => l.card_id === c.id).length, ws = wants.filter(w => w.card_id === c.id).length;
+    return `<article class="card"><img loading="lazy" src="${esc(c.image)}" alt="${esc(c.name)}">
+      <div class="b"><b>${esc(c.name)}</b><small>${esc(c.set)}</small><small>${esc(c.number)} ${esc(c.rarity)}</small>
+      <div class="p">${money(c.market)} <small>TCGplayer market</small></div>
+      <small>${ls} for sale, ${ws} wanted</small>
+      <div class="row"><button class="btn" data-a="sell" data-id="${c.id}">Sell</button><button class="btn ghost" data-a="want" data-id="${c.id}">Request</button></div>
+      <a href="${esc(c.url)}" target="_blank" rel="noopener">View on TCGplayer</a></div></article>`;
+  }).join("") || '<p class="empty">No cards yet. Run the "Update card data" workflow in GitHub Actions to load them.</p>';
+  $("#more").hidden = list.length <= shown; $("#count").textContent = list.length + " cards";
+}
+function renderBoard() {
+  const sale = tab === "sale", rows = sale ? listings : wants;
+  if (!user) { $("#board").innerHTML = `<p class="empty">Sign in to see local ${sale ? "listings" : "requests"} and seller contact details.</p>`; return; }
+  $("#board").innerHTML = rows.map(r => {
+    const c = byId.get(r.card_id) || {}, mine = r.user_id === user.id, price = sale ? r.price : r.max_price;
+    return `<div class="item"><img loading="lazy" src="${esc(c.image)}" alt=""><div class="b">
+      <b>${esc(r.card_name)}</b><small>${sale ? esc(r.condition) + ", quantity " + r.qty : "Looking for this card"}</small>
+      <div class="p">${money(price)} <small>${sale ? "asking" : "max"}, market ${money(c.market)}</small></div>
+      ${r.note ? `<small>${esc(r.note)}</small>` : ""}<small>Contact: ${esc(r.contact)}</small></div>
+      ${mine ? `<div class="col"><button class="btn ghost" data-a="done" data-id="${r.id}">${sale ? "Mark sold" : "Mark found"}</button><button class="btn ghost" data-a="del" data-id="${r.id}">Delete</button></div>` : ""}</div>`;
+  }).join("") || '<p class="empty">Nothing posted yet. Use Sell or Request on a card.</p>';
+}
+
+function openForm(kind, c) {
+  if (!sb) return alert("Add your Supabase keys first (see README).");
+  if (!user) return $("#authDlg").showModal();
+  form = { kind, c };
+  $("#ft").textContent = (kind === "sell" ? "Sell " : "Request ") + c.name;
+  $("#pl").textContent = kind === "sell" ? "Asking price ($)" : "Most you will pay ($)";
+  $("#condL").hidden = $("#qtyL").hidden = kind !== "sell";
+  $("#price").value = c.market ?? ""; $("#formDlg").showModal();
+}
+$("#form").onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(e.target), { kind, c } = form;
+  const base = { card_id: c.id, card_name: c.name, contact: f.get("contact").trim(), note: f.get("note").trim() };
+  const { error } = kind === "sell"
+    ? await sb.from("listings").insert({ ...base, price: +f.get("price"), condition: f.get("condition"), qty: +f.get("qty") })
+    : await sb.from("wants").insert({ ...base, max_price: +f.get("price") });
+  if (error) return alert(error.message);
+  $("#formDlg").close(); e.target.reset(); loadBoard();
+};
+async function doAuth(signup) {
+  const creds = { email: $("#em").value.trim(), password: $("#pw").value };
+  const { error } = signup ? await sb.auth.signUp(creds) : await sb.auth.signInWithPassword(creds);
+  $("#aerr").textContent = error ? error.message : signup ? "Check your email to confirm, then sign in." : "";
+  if (!error && !signup) $("#authDlg").close();
+}
+
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => show(b.dataset.t));
+$("#q").oninput = $("#set").onchange = () => { shown = 48; renderCards(); };
+$("#more").onclick = () => { shown += 48; renderCards(); };
+$("#cancel").onclick = () => $("#formDlg").close();
+$("#signin").onclick = () => sb ? doAuth(false) : alert("Add your Supabase keys first.");
+$("#signup").onclick = () => sb ? doAuth(true) : alert("Add your Supabase keys first.");
+$("#auth").onclick = () => { if (!sb) return alert("Add your Supabase keys first."); user ? sb.auth.signOut() : $("#authDlg").showModal(); };
+$("#grid").onclick = e => { const b = e.target.closest("button[data-a]"); if (b) openForm(b.dataset.a, byId.get(+b.dataset.id)); };
+$("#board").onclick = async e => {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const sale = tab === "sale", t = sale ? "listings" : "wants", id = +b.dataset.id;
+  const { error } = b.dataset.a === "del" ? await sb.from(t).delete().eq("id", id)
+    : await sb.from(t).update({ status: sale ? "sold" : "found" }).eq("id", id);
+  if (error) alert(error.message); loadBoard();
+};
+init();
+</script>
+</body>
+</html>
